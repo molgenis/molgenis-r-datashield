@@ -101,10 +101,12 @@ armadillo.get_credentials <- function(server) { # nolint
 #' @noRd
 .abort_refresh_failed <- function(response, field_errors = NULL) {
   status <- response$status_code
-  error_bullets <- stats::setNames(
-    paste0("{field_errors[", seq_along(field_errors), "]}"),
-    rep("x", length(field_errors))
-  )
+  error_bullets <- if (length(field_errors) > 0) {
+    stats::setNames(
+      paste0("{field_errors[", seq_along(field_errors), "]}"),
+      rep("x", length(field_errors))
+    )
+  }
   status_bullet <- if (length(status) > 0) c("x" = "Server returned status {status}.")
   cli_abort(c("Can't refresh token.", error_bullets, status_bullet), call = NULL)
 }
