@@ -53,7 +53,12 @@ methods::setMethod(
 
     if (str_length(username) > 0) {
       if (str_length(password) == 0) {
-        cli_abort("Please provide a password with the username.")
+        cli_abort(
+          c(
+            "{.arg password} must be provided with {.arg username}.",
+            "x" = "{.arg username} is {.val {username}} but {.arg password} is empty."
+          )
+        )
       }
       encoded <- base64enc::base64encode(
         charToRaw(paste0(username, ":", password))
@@ -63,7 +68,10 @@ methods::setMethod(
     } else {
       if (str_length(token) == 0) {
         cli_abort(
-          "Please provide a token or a username / password combination."
+          c(
+            "Provide a {.arg token} or a {.arg username} and {.arg password}.",
+            "x" = "{.arg token}, {.arg username} and {.arg password} are all empty."
+          )
         )
       }
       auth_header <-
