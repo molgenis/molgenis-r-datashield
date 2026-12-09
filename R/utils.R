@@ -7,6 +7,7 @@
 #' @importFrom httr GET content
 #' @importFrom stringr str_extract str_remove
 #' @importFrom jsonlite fromJSON
+#' @importFrom cli cli_abort
 #'
 #' @return error message only
 #'
@@ -27,15 +28,13 @@
     expression <- json_returned$expression
     message <- fromJSON(str_extract(json_returned$message, "\\{(.*)\\}"))$message
 
-  error_message <- paste0(
-    "Command ",
-    "'",  command, "'",
-    " failed on ", conn@name,
-    ": Error whilst evaluating ",
-    "'", expression, "'",
-    " \U2192 ", message)
-
-    stop(error_message, call. = FALSE)
+    cli_abort(
+      c(
+        "Command {.val {command}} failed on {.val {conn@name}}.",
+        "x" = "Error whilst evaluating {.code {expression}}: {message}"
+      ),
+      call = NULL
+    )
   }
 }
 
@@ -44,24 +43,26 @@
 #' @param response HTTR response
 #'
 #' @importFrom httr content
+#' @importFrom cli cli_abort
 #'
 #' @noRd
 .handle_request_error <- function(response) {
   if (response$status_code == 400) {
     json_content <- content(response)
-    stop(paste0("Bad request: ", json_content$message), call. = FALSE)
+    message <- json_content$message
+    cli_abort(c("Bad request.", "i" = "{message}"), call = NULL)
   } else if (response$status_code == 401) {
-    stop("Unauthorized", call. = FALSE)
+    cli_abort("Unauthorized.", call = NULL)
   } else if (response$status_code == 403) {
-    stop("Access denied", call. = FALSE)
+    cli_abort("Access denied.", call = NULL)
   } else if (response$status_code == 404) {
-    stop("Not found", call. = FALSE)
+    cli_abort("Not found.", call = NULL)
   } else if (response$status_code == 500) {
     json_content <- content(response, "text", encoding = "UTF-8")
-    stop(paste0("Internal server error: ", json_content), call. = FALSE)
+    cli_abort(c("Internal server error.", "i" = "{json_content}"), call = NULL)
   } else if (response$status_code == 503) {
     json_content <- content(response, "text", encoding = "UTF-8")
-    stop(paste0("Service unavailable: ", json_content), call. = FALSE)
+    cli_abort(c("Service unavailable.", "i" = "{json_content}"), call = NULL)
   }
 }
 
@@ -168,7 +169,12 @@
       expression <- paste(expression, collapse = "\n")
     }
   } else if (!is.character(expr)) {
-    stop("Invalid expression: '", class(expr), "'. Expected a call or vector.")
+    cli_abort(
+      c(
+        "{.arg expr} must be a call or a character vector.",
+        "x" = "Not {.cls {class(expr)}}."
+      )
+    )
   }
   return(expression)
 }

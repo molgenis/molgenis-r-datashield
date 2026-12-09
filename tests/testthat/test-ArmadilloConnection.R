@@ -594,7 +594,7 @@ test_that("dsAssignExpr handles error when called synchronously", {
     "GET" = get,
     "content" = content,
     ".refresh_token_safely" = function(conn) connection
-  ), "Internal server error: Error")
+  ), "Internal server error.*Error")
 })
 
 test_that("dsGetInfo returns server info", {

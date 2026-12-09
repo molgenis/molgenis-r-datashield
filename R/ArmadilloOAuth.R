@@ -103,9 +103,10 @@ armadillo.get_credentials <- function(server) { # nolint
 #' @param credentials An `ArmadilloCredentials` S4 object containing the current tokens.
 #' @return A list containing the new credentials returned by the refresh endpoint.
 #' @importFrom httr POST set_cookies content handle
+#' @importFrom cli cli_abort cli_inform
 #' @noRd
 .refresh_token <- function(server, credentials) {
-  message("\nAttempting refresh...")
+  cli_inform("Attempting refresh...")
   # get auth url
   auth_info <- .get_oauth_info(server)
 
@@ -125,9 +126,10 @@ armadillo.get_credentials <- function(server) { # nolint
     content <- content(response)
 
     if (!is.null(content$fieldErrors)) {
-      stop(paste0(" ", unlist(content$fieldErrors)))
+      field_errors <- unlist(content$fieldErrors)
+      cli_abort(c("Token refresh failed.", "x" = "{field_errors}"))
     } else if (is.null(content$token)) {
-      stop("Refresh failed")
+      cli_abort("Token refresh failed.")
     }
 
     new_credentials <- new(
@@ -156,9 +158,10 @@ armadillo.get_credentials <- function(server) { # nolint
     content <- content(response)
 
     if (!is.null(content$fieldErrors)) {
-      stop(paste0(" ", unlist(content$fieldErrors)))
+      field_errors <- unlist(content$fieldErrors)
+      cli_abort(c("Token refresh failed.", "x" = "{field_errors}"))
     } else if (is.null(content$access_token)) {
-      stop("Refresh failed")
+      cli_abort("Token refresh failed.")
     }
 
     new_credentials <- new(
@@ -173,7 +176,7 @@ armadillo.get_credentials <- function(server) { # nolint
     )
   }
 
-  message("Refresh successful")
+  cli_inform("Refresh successful.")
   return(new_credentials)
 }
 
@@ -225,6 +228,7 @@ armadillo.get_credentials <- function(server) { # nolint
 #' @param conn A `DSConnection` object.
 #' @param env The DataSHIELD connection environment
 #' @return The updated `DSConnection` object with a refreshed token if needed.
+#' @importFrom cli cli_warn
 #' @keywords internal
 #' @noRd
 .refresh_token_safely <- function(conn, env = getOption("datashield.env", globalenv())) {
@@ -236,7 +240,8 @@ armadillo.get_credentials <- function(server) { # nolint
         return(conn)
       }
   }, error = function(e) {
-    warning("Failed to reset token: ", e$message, call. = FALSE)
+    reason <- conditionMessage(e)
+    cli_warn(c("Failed to reset token.", "i" = "{reason}"), call = NULL)
     conn
   })
 }
@@ -270,12 +275,19 @@ armadillo.get_credentials <- function(server) { # nolint
 #' @param env Environment where DataSHIELD connections are stored.
 #'
 #' @return A warning if multiple connections are found; otherwise, nothing is returned.
+#' @importFrom cli cli_abort
 #' @keywords internal
 #' @noRd
 .check_multiple_conns <- function(env){
   multiple_conns <- .getDSConnectionsMod(env)$flag == 2
 if(multiple_conns) {
-  stop("Token has expired however it was not possible to refresh token because multiple DataSHIELD connection objects found in environment. Run ?armadillo.get_credentials for more details")
+  cli_abort(
+    c(
+      "Token has expired and could not be refreshed.",
+      "x" = "Multiple DataSHIELD connection objects were found in the environment.",
+      "i" = "Run {.run ?armadillo.get_credentials} for more details."
+    )
+  )
 }
 }
 
@@ -347,6 +359,7 @@ if(multiple_conns) {
 #' @param env The environment where credentials are stored. Defaults to `globalenv()` or `getOption("datashield.env")`.
 #' @return None. Used for side-effects.
 #' @keywords internal
+#' @importFrom cli cli_inform
 #' @noRd
 .reset_armadillo_credentials <- function(old_credentials, new_credentials, env = getOption("datashield.env", globalenv())) {
   credentials_to_return <- old_credentials$object
@@ -354,7 +367,7 @@ if(multiple_conns) {
   credentials_to_return@refresh_token <- new_credentials@refresh_token
   credentials_to_return@expires_at <- new_credentials@expires_at
   assign(old_credentials$name, credentials_to_return, envir = env)
-  message(paste0("Token reset in connections object ", "'", old_credentials$name, "'", "in ", format(env)))
+  cli_inform("Token reset in connections object {.val {old_credentials$name}} in {.val {format(env)}}.")
 }
 
 #' @title Reset Connections Object
@@ -364,6 +377,7 @@ if(multiple_conns) {
 #' @param conn A `DSConnection` object.
 #' @param env The environment containing the connections object. Defaults to `globalenv()` or `getOption("datashield.env")`.
 #' @return None. Used for side-effects.
+#' @importFrom cli cli_inform
 #' @keywords internal
 #' @noRd
 .reset_connections_object <- function(old_credentials, new_credentials, conn, env=getOption("datashield.env", globalenv())) {
@@ -378,7 +392,7 @@ if(multiple_conns) {
     }
   }
   assign(names(old_conns), conns_to_return, envir = env)
-  message(paste0("Token reset in credentials object ", "'", names(old_conns), "'", "in ", format(env)))
+  cli_inform("Token reset in credentials object {.val {names(old_conns)}} in {.val {format(env)}}.")
 }
 
 #' @title Reset Token in Global Environment
