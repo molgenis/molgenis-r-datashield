@@ -93,6 +93,22 @@ armadillo.get_credentials <- function(server) { # nolint
   return(credentials_obj)
 }
 
+#' Abort because the token refresh was rejected
+#'
+#' @param response The HTTP response from the refresh endpoint.
+#' @param field_errors Character vector of errors returned by the server.
+#' @importFrom cli cli_abort
+#' @noRd
+.abort_refresh_failed <- function(response, field_errors = NULL) {
+  status <- response$status_code
+  error_bullets <- stats::setNames(
+    paste0("{field_errors[", seq_along(field_errors), "]}"),
+    rep("x", length(field_errors))
+  )
+  status_bullet <- if (length(status) > 0) c("x" = "Server returned status {status}.")
+  cli_abort(c("Can't refresh token.", error_bullets, status_bullet), call = NULL)
+}
+
 #' Refresh OAuth token using FusionAuth
 #'
 #' Attempts to refresh the OAuth access token using the FusionAuth refresh endpoint.
@@ -126,10 +142,9 @@ armadillo.get_credentials <- function(server) { # nolint
     content <- content(response)
 
     if (!is.null(content$fieldErrors)) {
-      field_errors <- unlist(content$fieldErrors)
-      cli_abort(c("Token refresh failed.", "x" = "{field_errors}"))
+      .abort_refresh_failed(response, unlist(content$fieldErrors))
     } else if (is.null(content$token)) {
-      cli_abort("Token refresh failed.")
+      .abort_refresh_failed(response)
     }
 
     new_credentials <- new(
@@ -158,10 +173,9 @@ armadillo.get_credentials <- function(server) { # nolint
     content <- content(response)
 
     if (!is.null(content$fieldErrors)) {
-      field_errors <- unlist(content$fieldErrors)
-      cli_abort(c("Token refresh failed.", "x" = "{field_errors}"))
+      .abort_refresh_failed(response, unlist(content$fieldErrors))
     } else if (is.null(content$access_token)) {
-      cli_abort("Token refresh failed.")
+      .abort_refresh_failed(response)
     }
 
     new_credentials <- new(
@@ -283,9 +297,9 @@ armadillo.get_credentials <- function(server) { # nolint
 if(multiple_conns) {
   cli_abort(
     c(
-      "Token has expired and could not be refreshed.",
+      "Token has expired and can't be refreshed.",
       "x" = "Multiple DataSHIELD connection objects were found in the environment.",
-      "i" = "Run {.run ?armadillo.get_credentials} for more details."
+      "i" = "See {.help DSMolgenisArmadillo::armadillo.get_credentials} for more details."
     )
   )
 }

@@ -57,7 +57,8 @@ methods::setMethod(
           c(
             "{.arg password} must be provided with {.arg username}.",
             "x" = "{.arg username} is {.val {username}} but {.arg password} is empty."
-          )
+          ),
+          call = NULL
         )
       }
       encoded <- base64enc::base64encode(
@@ -69,9 +70,10 @@ methods::setMethod(
       if (str_length(token) == 0) {
         cli_abort(
           c(
-            "Provide a {.arg token} or a {.arg username} and {.arg password}.",
+            "One of {.arg token}, or {.arg username} and {.arg password}, must be provided.",
             "x" = "{.arg token}, {.arg username} and {.arg password} are all empty."
-          )
+          ),
+          call = NULL
         )
       }
       auth_header <-
@@ -88,7 +90,7 @@ methods::setMethod(
     )
     .handle_request_error(response)
     if (response$status == 404 && profile_to_select != "default") {
-      cli_abort("Profile {.val {profile}} not found.")
+      cli_abort("Profile {.val {profile}} not found.", call = NULL)
     }
     cookies <- cookies(response)
 

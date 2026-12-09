@@ -208,7 +208,7 @@ test_that(".refresh_token stops with generic message if refresh fails silently f
   with_mocked_bindings({
     expect_error(
       DSMolgenisArmadillo:::.refresh_token(server, credentials),
-      "Token refresh failed"
+      "Can't refresh token"
     )
   },
   .get_oauth_info          = function(server) dummy_auth_info,
@@ -279,7 +279,7 @@ test_that(".refresh_token stops with generic message if refresh fails silently k
   with_mocked_bindings({
     expect_error(
       DSMolgenisArmadillo:::.refresh_token(server, credentials),
-      "Token refresh failed"
+      "Can't refresh token"
     )
   },
   .get_oauth_info          = function(server) dummy_auth_info,
@@ -1119,7 +1119,7 @@ test_that(".check_multiple_conns throws error when multiple connections are foun
   with_mocked_bindings({
     expect_error(
       DSMolgenisArmadillo:::.check_multiple_conns(env),
-      regexp = "Token has expired and could not be refreshed.*Multiple DataSHIELD connection objects"
+      regexp = "Token has expired and can't be refreshed.*Multiple DataSHIELD connection objects"
     )
   },
   .getDSConnectionsMod = function(env) list(flag = 2, conns = list(conn1 = 1, conn2 = 2)),
