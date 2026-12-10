@@ -7,6 +7,7 @@
 #' @importFrom httr GET content
 #' @importFrom stringr str_extract str_remove
 #' @importFrom jsonlite fromJSON
+#' @importFrom cli cli_abort
 #'
 #' @return error message only
 #'
@@ -27,15 +28,17 @@
     expression <- json_returned$expression
     message <- fromJSON(str_extract(json_returned$message, "\\{(.*)\\}"))$message
 
-  error_message <- paste0(
-    "Command ",
-    "'",  command, "'",
-    " failed on ", conn@name,
-    ": Error whilst evaluating ",
-    "'", expression, "'",
-    " \U2192 ", message)
-
-    stop(error_message, call. = FALSE)
+    if (is.na(command)) {
+      command <- expression
+    }
+    cli_abort(
+      c(
+        "Command {.val {command}} failed on {.val {conn@name}}.",
+        "x" = "Error whilst evaluating {.code {expression}}.",
+        .describe_server_message(message)
+      ),
+      call = NULL
+    )
   }
 }
 
@@ -44,25 +47,55 @@
 #' @param response HTTR response
 #'
 #' @importFrom httr content
+#' @importFrom cli cli_abort
 #'
 #' @noRd
 .handle_request_error <- function(response) {
-  if (response$status_code == 400) {
-    json_content <- content(response)
-    stop(paste0("Bad request: ", json_content$message), call. = FALSE)
-  } else if (response$status_code == 401) {
-    stop("Unauthorized", call. = FALSE)
-  } else if (response$status_code == 403) {
-    stop("Access denied", call. = FALSE)
-  } else if (response$status_code == 404) {
-    stop("Not found", call. = FALSE)
-  } else if (response$status_code == 500) {
-    json_content <- content(response, "text", encoding = "UTF-8")
-    stop(paste0("Internal server error: ", json_content), call. = FALSE)
-  } else if (response$status_code == 503) {
-    json_content <- content(response, "text", encoding = "UTF-8")
-    stop(paste0("Service unavailable: ", json_content), call. = FALSE)
+  status <- response$status_code
+  if (status == 400) {
+    message <- content(response)$message
+    cli_abort(c("Bad request.", .describe_server_message(message)), call = NULL)
+  } else if (status == 401) {
+    cli_abort(
+      c("Unauthorized.", "x" = "Server returned status {status}."),
+      call = NULL
+    )
+  } else if (status == 403) {
+    cli_abort(
+      c("Access denied.", "x" = "Server returned status {status}."),
+      call = NULL
+    )
+  } else if (status == 404) {
+    cli_abort(
+      c("Not found.", "x" = "Server returned status {status}."),
+      call = NULL
+    )
+  } else if (status == 500) {
+    message <- content(response, "text", encoding = "UTF-8")
+    cli_abort(
+      c("Internal server error.", .describe_server_message(message)),
+      call = NULL
+    )
+  } else if (status == 503) {
+    message <- content(response, "text", encoding = "UTF-8")
+    cli_abort(
+      c("Service unavailable.", .describe_server_message(message)),
+      call = NULL
+    )
   }
+}
+
+#' Describe the text returned by the server as an error bullet
+#'
+#' @param message the message returned by the server
+#' @return a cli bullet, or NULL when the server returned no text
+#'
+#' @noRd
+.describe_server_message <- function(message) {
+  if (length(message) == 0 || !nzchar(message[1])) {
+    return(NULL)
+  }
+  c("x" = "Server returned: {message}")
 }
 
 #' Unlist character list
@@ -168,7 +201,10 @@
       expression <- paste(expression, collapse = "\n")
     }
   } else if (!is.character(expr)) {
-    stop("Invalid expression: '", class(expr), "'. Expected a call or vector.")
+    cli_abort(
+      "{.arg expr} must be a call or a character vector, not {.obj_type_friendly {expr}}.",
+      call = NULL
+    )
   }
   return(expression)
 }

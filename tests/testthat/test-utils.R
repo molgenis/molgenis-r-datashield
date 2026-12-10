@@ -84,7 +84,7 @@ test_that(".handle_request_error handles 400", {
   with_mocked_bindings({
     expect_error(
       .handle_request_error(response),
-      "Bad request: Error"
+      "Bad request.*Error"
     )
   },
   content = httr_content
@@ -98,7 +98,7 @@ test_that(".handle_request_error handles 500", {
   with_mocked_bindings({
     expect_error(
       .handle_request_error(response),
-      "Internal server error: Something went wrong while reading/writing in the storage"
+      "Internal server error.*Something went wrong while reading/writing in the storage"
     )
   },
   content = httr_content
@@ -112,7 +112,7 @@ test_that(".handle_request_error handles 503", {
   with_mocked_bindings({
     expect_error(
       .handle_request_error(response),
-      "Service unavailable: Could not connect to the profile's R server."
+      "Service unavailable.*Could not connect to the profile's R server."
     )
   },
   content = httr_content
@@ -169,7 +169,7 @@ test_that(".deparse errors for non-language, non-character input", {
 
   expect_error(
     .deparse(expr),
-    "Invalid expression"
+    "must be a call or a character vector"
   )
 })
 
@@ -195,7 +195,7 @@ test_that(".retry_until_last_result handles 404 by retrieving lastcommand", {
     RETRY    = httr_retry,
     fromJSON = json_formatted
     ),
-    "Command 'broken command' failed on test_cohort: Error whilst evaluating"
+    "Command .broken command. failed on .test_cohort."
   )
 
   expect_args(
@@ -231,7 +231,7 @@ test_that(".retry_until_last_result handles 404 by retrieving lastcommand", {
     RETRY    = httr_retry,
     fromJSON = json_formatted
     ),
-    "Command 'broken command' failed on test_cohort: Error whilst evaluating"
+    "Command .broken command. failed on .test_cohort."
   )
 
   expect_args(

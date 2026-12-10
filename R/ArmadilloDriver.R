@@ -43,6 +43,7 @@ armadillo <- function() {
 #' @importFrom base64enc base64encode
 #' @importFrom stringr str_length str_remove_all
 #' @importFrom httr cookies POST handle add_headers
+#' @importFrom cli cli_abort
 #' @export
 methods::setMethod(
   "dsConnect", "ArmadilloDriver",
@@ -52,7 +53,13 @@ methods::setMethod(
 
     if (str_length(username) > 0) {
       if (str_length(password) == 0) {
-        stop("Please provide a password with the username")
+        cli_abort(
+          c(
+            "{.arg password} must be provided with {.arg username}.",
+            "x" = "{.arg username} is {.val {username}} but {.arg password} is empty."
+          ),
+          call = NULL
+        )
       }
       encoded <- base64enc::base64encode(
         charToRaw(paste0(username, ":", password))
@@ -61,7 +68,13 @@ methods::setMethod(
         add_headers("Authorization" = paste0("Basic ", encoded))
     } else {
       if (str_length(token) == 0) {
-        stop("Please provide a token or a username / password combination")
+        cli_abort(
+          c(
+            "One of {.arg token}, or {.arg username} and {.arg password}, must be provided.",
+            "x" = "{.arg token}, {.arg username} and {.arg password} are all empty."
+          ),
+          call = NULL
+        )
       }
       auth_header <-
         add_headers("Authorization" = paste0("Bearer ", token))
@@ -77,7 +90,7 @@ methods::setMethod(
     )
     .handle_request_error(response)
     if (response$status == 404 && profile_to_select != "default") {
-      stop(paste0("Profile not found: '", profile, "'"))
+      cli_abort("Profile {.val {profile}} not found.", call = NULL)
     }
     cookies <- cookies(response)
 
