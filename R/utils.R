@@ -66,8 +66,13 @@
       call = NULL
     )
   } else if (status == 404) {
+    message <- content(response)$message
     cli_abort(
-      c("Not found.", "x" = "Server returned status {status}."),
+      c(
+        "Not found.",
+        "x" = "Server returned status {status}.",
+        .describe_server_message(message)
+      ),
       call = NULL
     )
   } else if (status == 500) {

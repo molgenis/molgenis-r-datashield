@@ -71,9 +71,28 @@ test_that(".handle_request_error handles 403", {
 })
 
 test_that(".handle_request_error handles 404", {
-  expect_error(
-    .handle_request_error(list(status_code = 404)),
-    "Not found"
+  httr_content <- mock(NULL)
+
+  with_mocked_bindings({
+    expect_error(
+      .handle_request_error(list(status_code = 404)),
+      "Not found"
+    )
+  },
+  content = httr_content
+  )
+})
+
+test_that(".handle_request_error shows the server message for 404", {
+  httr_content <- mock(list(message = "Workspace 'not_there' does not exist"))
+
+  with_mocked_bindings({
+    expect_error(
+      .handle_request_error(list(status_code = 404)),
+      "Not found.*Workspace 'not_there' does not exist"
+    )
+  },
+  content = httr_content
   )
 })
 
